@@ -15,7 +15,6 @@ env:
   GENERAL_FLAGS: "-DWITH_RSDK=OFF -DCMAKE_BUILD_TYPE=Release"
   V5_FLAGS: "-DRETRO_REVISION=2"
   V5U_FLAGS: "-DRETRO_REVISION=3 -DMANIA_PREPLUS=OFF -DGAME_VERSION=6 -DRETRO_MOD_LOADER=ON -DRETRO_MOD_LOADER_VER=2"
-  # Normally you would use $VCPKG_INSTALLATION_PATH, but it's broken...so hardcode C:/vcpkg
   GENERAL_WIN_FLAGS: "-DCMAKE_TOOLCHAIN_FILE=C:/vcpkg/scripts/buildsystems/vcpkg.cmake"
   WIN32_FLAGS: "-DVCPKG_TARGET_TRIPLET=x86-windows-static -A Win32"
   WIN64_FLAGS: "-DVCPKG_TARGET_TRIPLET=x64-windows-static"
@@ -54,11 +53,18 @@ jobs:
         uses: actions/checkout@v4
         with:
           submodules: recursive
+      - name: Install RSDK Windows dependencies
+        shell: pwsh
+        run: |
+          & C:/vcpkg/vcpkg.exe install libtheora libogg glew glfw3 sdl2 --triplet x64-windows-static
+          if ($LASTEXITCODE -ne 0) { throw "vcpkg dependency installation failed with exit code $LASTEXITCODE" }
       - name: Build Sonic Mania Plus (Windows x64)
         shell: pwsh
         run: |
           cmake -B build_v5U ${{env.GENERAL_WIN_FLAGS}} ${{env.WIN64_FLAGS}} -DWITH_RSDK=ON -DGAME_STATIC=OFF -DRETRO_REVISION=3 -DRETRO_DISABLE_PLUS=OFF -DMANIA_PREPLUS=OFF -DGAME_VERSION=6 -DRETRO_MOD_LOADER=ON -DRETRO_MOD_LOADER_VER=2 -DCMAKE_BUILD_TYPE=Release
+          if ($LASTEXITCODE -ne 0) { throw "CMake configuration failed with exit code $LASTEXITCODE" }
           cmake --build build_v5U --parallel --config Release
+          if ($LASTEXITCODE -ne 0) { throw "Windows x64 build failed with exit code $LASTEXITCODE" }
       - name: Stage RSDKv5U and Game.dll
         shell: pwsh
         run: |
