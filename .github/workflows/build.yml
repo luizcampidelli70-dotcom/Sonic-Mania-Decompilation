@@ -54,19 +54,27 @@ jobs:
         uses: actions/checkout@v4
         with:
           submodules: recursive
-      - name: Build Mania Plus (v5U)
+      - name: Build Sonic Mania Plus (Windows x64)
+        shell: pwsh
         run: |
-          cmake -B build_v5U ${{env.GENERAL_FLAGS}} ${{env.GENERAL_WIN_FLAGS}} ${{env.WIN64_FLAGS}} ${{env.V5U_FLAGS}}
+          cmake -B build_v5U ${{env.GENERAL_WIN_FLAGS}} ${{env.WIN64_FLAGS}} -DWITH_RSDK=ON -DGAME_STATIC=OFF -DRETRO_REVISION=3 -DRETRO_DISABLE_PLUS=OFF -DMANIA_PREPLUS=OFF -DGAME_VERSION=6 -DRETRO_MOD_LOADER=ON -DRETRO_MOD_LOADER_VER=2 -DCMAKE_BUILD_TYPE=Release
           cmake --build build_v5U --parallel --config Release
-      - name: Stage Game.dll
+      - name: Stage RSDKv5U and Game.dll
+        shell: pwsh
         run: |
-          mkdir artifacts
-          copy .\build_v5U\Release\Game.dll .\artifacts\Game.dll
+          New-Item -ItemType Directory -Force artifacts | Out-Null
+          $exe = Get-ChildItem -Path build_v5U -Filter RSDKv5U.exe -Recurse | Select-Object -First 1
+          $dll = Get-ChildItem -Path build_v5U -Filter Game.dll -Recurse | Select-Object -First 1
+          if (-not $exe) { throw "RSDKv5U.exe was not produced." }
+          if (-not $dll) { throw "Game.dll was not produced." }
+          Copy-Item $exe.FullName artifacts/RSDKv5U.exe
+          Copy-Item $dll.FullName artifacts/Game.dll
+          Get-ChildItem artifacts | Format-Table Name,Length
       - name: Upload Mania Plus x64
         uses: actions/upload-artifact@v4
         with:
           name: sonic-mania-plus-windows-x64
-          path: artifacts/Game.dll
+          path: artifacts/*
           if-no-files-found: error
 
   mania-linux:
