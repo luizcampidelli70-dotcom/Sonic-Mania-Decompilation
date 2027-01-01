@@ -1,6 +1,7 @@
 name: Build Mania
 
 on:
+  workflow_dispatch:
   push:
     paths:
       - dependencies/**
@@ -13,7 +14,7 @@ on:
 env:
   GENERAL_FLAGS: "-DWITH_RSDK=OFF -DCMAKE_BUILD_TYPE=Release"
   V5_FLAGS: "-DRETRO_REVISION=2"
-  V5U_FLAGS: "-DRETRO_REVISION=3"
+  V5U_FLAGS: "-DRETRO_REVISION=3 -DMANIA_PREPLUS=OFF -DGAME_VERSION=6 -DRETRO_MOD_LOADER=ON -DRETRO_MOD_LOADER_VER=2"
   # Normally you would use $VCPKG_INSTALLATION_PATH, but it's broken...so hardcode C:/vcpkg
   GENERAL_WIN_FLAGS: "-DCMAKE_TOOLCHAIN_FILE=C:/vcpkg/scripts/buildsystems/vcpkg.cmake"
   WIN32_FLAGS: "-DVCPKG_TARGET_TRIPLET=x86-windows-static -A Win32"
@@ -45,6 +46,7 @@ jobs:
         with:
           name: mania-windows
           path: artifacts
+
   mania-windows-x64:
     runs-on: windows-latest
     steps:
@@ -52,24 +54,21 @@ jobs:
         uses: actions/checkout@v4
         with:
           submodules: recursive
-      - name: Build Mania
+      - name: Build Mania Plus (v5U)
         run: |
-          cmake -B build_v5 ${{env.GENERAL_FLAGS}} ${{env.GENERAL_WIN_FLAGS}} ${{env.WIN64_FLAGS}} ${{env.V5_FLAGS}}
-          cmake --build build_v5 --parallel --config Release
           cmake -B build_v5U ${{env.GENERAL_FLAGS}} ${{env.GENERAL_WIN_FLAGS}} ${{env.WIN64_FLAGS}} ${{env.V5U_FLAGS}}
           cmake --build build_v5U --parallel --config Release
-      - name: Move artifacts
+      - name: Stage Game.dll
         run: |
           mkdir artifacts
-          mkdir artifacts/v5
-          mkdir artifacts/v5U
-          mv ./build_v5/Release/*.dll ./artifacts/v5/
-          mv ./build_v5U/Release/*.dll ./artifacts/v5U/
-      - name: Upload artifacts
+          copy .\build_v5U\Release\Game.dll .\artifacts\Game.dll
+      - name: Upload Mania Plus x64
         uses: actions/upload-artifact@v4
         with:
-          name: mania-windows-x64
-          path: artifacts
+          name: sonic-mania-plus-windows-x64
+          path: artifacts/Game.dll
+          if-no-files-found: error
+
   mania-linux:
     runs-on: ubuntu-latest
     steps:
